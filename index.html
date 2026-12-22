@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Trader">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0f1318">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,6 +16,11 @@
   body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); padding-bottom:env(safe-area-inset-bottom); -webkit-tap-highlight-color:transparent; }
   header { padding-top:calc(16px + env(safe-area-inset-top)); }
   #zoom, #day, #shot { padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+  @media (display-mode: standalone) and (min-width:700px) {
+    body { padding-top:52px; }
+    body::before { content:''; position:fixed; top:0; left:0; right:0; height:52px; background:#0f1318; z-index:10000; pointer-events:none; }
+    #zoom, #day, #shot { top:52px; padding-top:0; }
+  }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
 </style>
