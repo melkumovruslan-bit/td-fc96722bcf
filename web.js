@@ -86,7 +86,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.querySelector('h1'); if (!h) return;
     const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
-    m.textContent = 'v22.12 20:26 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+    m.textContent = 'v22.12 20:37 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
   });
 })();
 
@@ -104,13 +104,13 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
       const L = el.offsetLeft, T = el.offsetTop, W = el.clientWidth, H = el.clientHeight;
       v.style.display = hasV ? 'block' : 'none'; h.style.display = hasH ? 'block' : 'none';
       if (hasV) {
-        const len = H - (hasH ? 12 : 0) - 4, th = Math.max(28, len * H / el.scrollHeight), max = el.scrollHeight - H;
-        v.style.cssText = `display:block;left:${L + W - 9}px;top:${T + 2}px;height:${len}px`;
+        const len = H - (hasH ? 8 : 0) - 4, th = Math.max(28, len * H / el.scrollHeight), max = el.scrollHeight - H;
+        v.style.cssText = `display:block;left:${L + W - 6}px;top:${T + 2}px;height:${len}px`;
         v.firstChild.style.cssText = `top:${(len - th) * (max ? el.scrollTop / max : 0)}px;height:${th}px`;
       }
       if (hasH) {
-        const len = W - (hasV ? 12 : 0) - 4, tw = Math.max(28, len * W / el.scrollWidth), max = el.scrollWidth - W;
-        h.style.cssText = `display:block;left:${L + 2}px;top:${T + H - 9}px;width:${len}px`;
+        const len = W - (hasV ? 8 : 0) - 4, tw = Math.max(28, len * W / el.scrollWidth), max = el.scrollWidth - W;
+        h.style.cssText = `display:block;left:${L + 2}px;top:${T + H - 6}px;width:${len}px`;
         h.firstChild.style.cssText = `left:${(len - tw) * (max ? el.scrollLeft / max : 0)}px;width:${tw}px`;
       }
     };
