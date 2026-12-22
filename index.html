@@ -95,7 +95,7 @@
   #shot h2 { margin:0; font-size:14px; font-weight:600; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
   #shot .zhead a { color:var(--acc); font-size:13px; text-decoration:none; }
   #shot .simg { flex:1; min-height:0; position:relative; background:#0e1319; border-radius:8px; overflow:hidden; touch-action:none; }
-  #shot img { position:absolute; left:0; top:0; transform-origin:0 0; max-width:none; max-height:none; cursor:grab; user-select:none; -webkit-user-drag:none; will-change:transform; }
+  #shot img { position:absolute; left:0; top:0; transform-origin:0 0; max-width:none; max-height:none; cursor:grab; user-select:none; -webkit-user-drag:none; }
   #shot img.drag { cursor:grabbing; }
   #shot #serr { pointer-events:none; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
   #shot .zt { display:flex; gap:6px; margin-left:auto; align-items:center; color:var(--mute); font-size:12px; }
@@ -465,7 +465,7 @@ function openShot(id, title){
 // масштаб и сдвиг картинки: колесо (с Ctrl или без) — масштаб к курсору, левая кнопка — перетаскивание
 const V = { s:1, x:0, y:0, w:0, h:0 };
 const shotBox = () => $('#shot .simg');
-function applyShot(){ const img=$('#sf'); img.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; $('#zp').textContent = Math.round(V.s*100)+'%'; }
+function applyShot(){ const img=$('#sf'); img.style.width = (V.w*V.s)+'px'; img.style.height = (V.h*V.s)+'px'; img.style.transform = `translate(${V.x}px,${V.y}px)`; $('#zp').textContent = Math.round(V.s*100)+'%'; }
 function fitShot(){
   const img = $('#sf'), b = shotBox(), cw = b.clientWidth, ch = b.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
   if (!nw) return;
