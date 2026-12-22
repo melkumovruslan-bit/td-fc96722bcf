@@ -16,6 +16,7 @@
   body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); padding-bottom:env(safe-area-inset-bottom); -webkit-tap-highlight-color:transparent; }
   header { padding-top:calc(16px + env(safe-area-inset-top)); }
   #zoom, #day, #shot { padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+  body::before { content:''; position:fixed; top:0; left:0; right:0; height:env(safe-area-inset-top); background:#0f1318; z-index:10000; pointer-events:none; }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
 </style>
