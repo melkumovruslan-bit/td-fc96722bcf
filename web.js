@@ -77,19 +77,6 @@ window.TRADES_API = async function () {
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-// щипок двумя пальцами в просмотре скриншота
-document.addEventListener('DOMContentLoaded', () => {
-  const box = document.querySelector('#shot'); let d0 = 0, s0 = 1;
-  const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
-  box.addEventListener('touchstart', e => { if (e.touches.length === 2) { d0 = dist(e.touches); s0 = V.s; } }, { passive: true });
-  box.addEventListener('touchmove', e => {
-    if (e.touches.length !== 2 || !d0) return; e.preventDefault();
-    const r = document.querySelector('#shot .simg').getBoundingClientRect(), t = e.touches;
-    zoomAt((s0 * dist(t) / d0) / V.s, (t[0].clientX + t[1].clientX) / 2 - r.left, (t[0].clientY + t[1].clientY) / 2 - r.top);
-  }, { passive: false });
-  box.addEventListener('touchend', () => { d0 = 0; });
-});
-
 // режим запуска и метка версии (для диагностики на iPad)
 (() => {
   const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -99,6 +86,6 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.querySelector('h1'); if (!h) return;
     const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
-    m.textContent = 'v22.12 14:00 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+    m.textContent = 'v22.12 14:13 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
   });
 })();
