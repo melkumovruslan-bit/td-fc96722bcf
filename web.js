@@ -86,6 +86,39 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.querySelector('h1'); if (!h) return;
     const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
-    m.textContent = 'v22.12 20:11 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+    m.textContent = 'v22.12 20:20 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
   });
+})();
+
+// Постоянные индикаторы прокрутки на сенсорных экранах (iOS не даёт стилизовать системные полосы)
+(() => {
+  if (!(matchMedia('(hover: none)').matches || location.hash === '#sb')) return;
+  const SEL = '.scroll, .col .list, #day .dbody, .box';
+  const mk = (cls, parent) => { const t = document.createElement('div'); t.className = 'sbar ' + cls; const i = document.createElement('i'); t.appendChild(i); parent.appendChild(t); return t; };
+  function attach(el) {
+    if (el._sb) return; el._sb = true;
+    const p = el.parentElement; if (getComputedStyle(p).position === 'static') p.style.position = 'relative';
+    const v = mk('v', p), h = mk('h', p);
+    const upd = () => {
+      const hasV = el.scrollHeight > el.clientHeight + 1, hasH = el.scrollWidth > el.clientWidth + 1;
+      const L = el.offsetLeft, T = el.offsetTop, W = el.clientWidth, H = el.clientHeight;
+      v.style.display = hasV ? 'block' : 'none'; h.style.display = hasH ? 'block' : 'none';
+      if (hasV) {
+        const len = H - (hasH ? 12 : 0) - 4, th = Math.max(28, len * H / el.scrollHeight), max = el.scrollHeight - H;
+        v.style.cssText = `display:block;left:${L + W - 9}px;top:${T + 2}px;height:${len}px`;
+        v.firstChild.style.cssText = `top:${(len - th) * (max ? el.scrollTop / max : 0)}px;height:${th}px`;
+      }
+      if (hasH) {
+        const len = W - (hasV ? 12 : 0) - 4, tw = Math.max(28, len * W / el.scrollWidth), max = el.scrollWidth - W;
+        h.style.cssText = `display:block;left:${L + 2}px;top:${T + H - 9}px;width:${len}px`;
+        h.firstChild.style.cssText = `left:${(len - tw) * (max ? el.scrollLeft / max : 0)}px;width:${tw}px`;
+      }
+    };
+    el.addEventListener('scroll', upd, { passive: true });
+    new ResizeObserver(upd).observe(el);
+    new MutationObserver(upd).observe(el, { childList: true, subtree: true });
+    addEventListener('resize', upd); upd();
+  }
+  const scan = () => document.querySelectorAll(SEL).forEach(attach);
+  document.addEventListener('DOMContentLoaded', () => { scan(); new MutationObserver(scan).observe(document.body, { childList: true }); });
 })();

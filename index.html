@@ -26,6 +26,10 @@
   .scroll::-webkit-scrollbar-track, .col .list::-webkit-scrollbar-track, #day .dbody::-webkit-scrollbar-track, .box::-webkit-scrollbar-track { background:#1d252f; border-radius:6px; }
   .scroll::-webkit-scrollbar-thumb, .col .list::-webkit-scrollbar-thumb, #day .dbody::-webkit-scrollbar-thumb, .box::-webkit-scrollbar-thumb { background:#6b7d94; border-radius:6px; border:2px solid #1d252f; }
   .scroll::-webkit-scrollbar-corner, .col .list::-webkit-scrollbar-corner, #day .dbody::-webkit-scrollbar-corner, .box::-webkit-scrollbar-corner { background:#1d252f; }
+  .sbar { position:absolute; display:none; background:#1d252f; border-radius:5px; pointer-events:none; z-index:6; }
+  .sbar.v { width:7px; } .sbar.h { height:7px; }
+  .sbar i { position:absolute; background:#8497b0; border-radius:5px; }
+  .sbar.v i { left:0; right:0; } .sbar.h i { top:0; bottom:0; }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
   @media (max-width:700px) {   /* телефон: поля меньше, карточки по две в ряд, графики и сделки на всю ширину */
