@@ -23,6 +23,16 @@
   .sa #zoom, .sa #day, .sa #shot { top:var(--top); padding-top:0; }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
+  @media (max-width:700px) {   /* телефон: поля меньше, карточки по две в ряд, графики и сделки на всю ширину */
+    html header { padding-left:14px; padding-right:14px; }
+    html main { padding:12px 8px 32px; }
+    html .cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+    html .cards .card:last-child { grid-column:1 / -1; }
+    html .card { padding:10px 12px; }
+    html .card .v { font-size:21px; }
+    html .grid { gap:10px; }
+    html .panel { padding:10px; border-radius:8px; }
+  }
 </style>
 <script src="jszip.min.js"></script>
 <script src="web.js"></script>
