@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Trader Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trader">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1318">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  html { -webkit-text-size-adjust:100%; }
+  body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); padding-bottom:env(safe-area-inset-bottom); -webkit-tap-highlight-color:transparent; }
+  header { padding-top:calc(16px + env(safe-area-inset-top)); }
+  #zoom, #day, #shot { padding-top:env(safe-area-inset-top); box-sizing:border-box; }
+  #sf, #shot .simg { touch-action:none; }
+  .btn, .seg button { min-height:40px; }
+</style>
+<script src="jszip.min.js"></script>
+<script src="web.js"></script>
+<script src="chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0f1318; --card:#171d25; --line:#252d38; --text:#e6eaf0; --mute:#8794a6;
+    --pos:#3fb68b; --neg:#e5594f; --be:#8794a6; --acc:#5b9cf5; --warn:#e3a53a;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 "Segoe UI",system-ui,sans-serif; }
+  #tb { display:none; }
+  .app #tb { display:flex; position:fixed; top:0; left:0; right:0; height:34px; z-index:100; background:var(--bg); border-bottom:1px solid var(--line); align-items:center; user-select:none; }
+  .app body { padding-top:34px; }
+  .app #zoom, .app #day, .app #shot { top:34px; }
+  #tb .tt { flex:1; height:100%; display:flex; align-items:center; gap:8px; padding-left:12px; color:var(--mute); font-size:12px; }
+  #tb .tt img { width:16px; height:16px; }
+  #tb button { width:46px; height:100%; border:0; background:transparent; color:var(--text); font-size:13px; cursor:default; }
+  #tb button:hover { background:#ffffff1a; }
+  #tb button.x:hover { background:#e81123; }
+  .rz { display:none; position:fixed; z-index:101; }
+  .app .rz { display:block; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; padding:16px 24px; border-bottom:1px solid var(--line); }
+  h1 { font-size:18px; margin:0 16px 0 0; font-weight:600; }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { background:transparent; color:var(--mute); border:0; padding:7px 16px; font:inherit; cursor:pointer; }
+  .seg button.on { background:var(--acc); color:#fff; }
+  .btn { background:var(--card); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 14px; font:inherit; cursor:pointer; }
+  .btn:hover { border-color:var(--acc); }
+  .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.primary:disabled { opacity:.4; cursor:default; }
+  .sp { flex:1; }
+  #status { color:var(--mute); font-size:12px; }
+  main { padding:20px 100px 40px; max-width:2000px; margin:0 auto; }
+  .cards { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)) minmax(250px,1.5fr); gap:12px; margin-bottom:16px; }
+  @media (max-width:1300px){ .cards{grid-template-columns:repeat(auto-fit,minmax(170px,1fr));} }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .card .l { color:var(--mute); font-size:12px; }
+  .card .v { font-size:24px; font-weight:600; margin-top:2px; }
+  .card .rows { margin-top:6px; font-size:13px; }
+  .card .rows .r { white-space:nowrap; display:flex; justify-content:space-between; gap:12px; padding:2px 0; color:var(--mute); }
+  .card .rows .r b { color:var(--text); font-size:15px; }
+  .card .rows .r b.pos { color:var(--pos,#00e676); } .card .rows .r b.warn { color:#e6b800; }
+  .card .s { color:var(--mute); font-size:12px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:900px){ .grid{grid-template-columns:minmax(0,1fr);} }
+  .panel { position:relative; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .panel h2 { font-size:13px; font-weight:600; color:var(--mute); margin:0 0 10px; text-transform:uppercase; letter-spacing:.04em; }
+  .chart { position:relative; height:260px; }
+  .zoomBtn { position:absolute; top:10px; right:12px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; background:transparent; border:1px solid transparent; border-radius:8px; color:var(--mute); cursor:pointer; padding:0; transition:background .15s,color .15s,border-color .15s; }
+  .zoomBtn:hover { background:#ffffff12; color:#fff; border-color:var(--line); }
+  #zoom { position:fixed; inset:0; z-index:20; background:#000c; opacity:0; visibility:hidden; transition:opacity .28s ease, visibility .28s; }
+  #zoom.open { opacity:1; visibility:visible; }
+  #zoom .zbox { position:absolute; inset:24px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 22px 22px; display:flex; flex-direction:column; transform:scale(.92) translateY(18px); opacity:0; transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+  #zoom.open .zbox { transform:none; opacity:1; }
+  #zoom h2 { font-size:14px; font-weight:600; color:var(--mute); margin:0 0 12px; text-transform:uppercase; letter-spacing:.04em; }
+  #zoom .zchart { position:relative; flex:1; min-height:0; }
+  #zoom .zclose { position:absolute; top:12px; right:14px; }
+  a.shot, a.dayLink { color:var(--acc); text-decoration:none; }
+  a.dayLink { font-weight:600; } a.dayLink:hover { text-decoration:underline; }
+  #day { position:fixed; inset:0; z-index:25; background:#000b; display:flex; align-items:center; justify-content:center; opacity:0; visibility:hidden; transition:opacity .28s ease, visibility .28s; }
+  #day.open { opacity:1; visibility:visible; }
+  #day .dbox { position:relative; width:min(1150px,94vw); max-height:86vh; display:flex; flex-direction:column; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 20px 20px; transform:scale(.94) translateY(16px); opacity:0; transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+  #day.open .dbox { transform:none; opacity:1; }
+  #day h2 { font-size:14px; font-weight:600; color:var(--mute); margin:0 40px 12px 0; text-transform:uppercase; letter-spacing:.04em; }
+  #day .dbody { overflow:auto; min-height:0; }
+  #day .zclose { position:absolute; top:12px; right:14px; }
+  a.shot:hover { text-decoration:underline; }
+  #shot { position:fixed; inset:0; z-index:30; background:#000c; opacity:0; visibility:hidden; transition:opacity .28s ease, visibility .28s; }
+  #shot.open { opacity:1; visibility:visible; }
+  #shot .zbox { position:absolute; inset:24px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 18px 18px; display:flex; flex-direction:column; transform:scale(.92) translateY(18px); opacity:0; transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .28s ease; }
+  #shot.open .zbox { transform:none; opacity:1; }
+  #shot .zhead { display:flex; align-items:center; gap:14px; margin-bottom:10px; padding-right:40px; }
+  #shot h2 { margin:0; font-size:14px; font-weight:600; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  #shot .zhead a { color:var(--acc); font-size:13px; text-decoration:none; }
+  #shot .simg { flex:1; min-height:0; position:relative; background:#0e1319; border-radius:8px; overflow:hidden; touch-action:none; }
+  #shot img { position:absolute; left:0; top:0; transform-origin:0 0; max-width:none; max-height:none; cursor:grab; user-select:none; -webkit-user-drag:none; will-change:transform; }
+  #shot img.drag { cursor:grabbing; }
+  #shot #serr { pointer-events:none; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; }
+  #shot .zt { display:flex; gap:6px; margin-left:auto; align-items:center; color:var(--mute); font-size:12px; }
+  #shot .zt button { background:transparent; border:1px solid var(--line); color:var(--text); border-radius:6px; min-width:30px; height:28px; cursor:pointer; font-size:15px; }
+  #shot .zt button:hover { background:#ffffff14; }
+  #shot img[hidden], #shot #serr[hidden] { display:none; }
+  #shot .zclose { position:absolute; top:12px; right:14px; }
+  .wide { grid-column:1 / -1; }
+  .row2 { grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,8fr); gap:16px; }
+  @media (max-width:1100px){ .row2{grid-template-columns:minmax(0,1fr);} }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th,td { padding:6px 8px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--mute); font-weight:500; position:sticky; top:0; background:var(--card); }
+  .scroll { max-height:340px; overflow:auto; }
+  .pos { color:var(--pos); } .neg { color:var(--neg); } .mute { color:var(--mute); } .warn { color:var(--warn); }
+  .tag { padding:1px 8px; border-radius:20px; font-size:12px; }
+  .tag.ok { background:#3fb68b22; color:var(--pos); } .tag.bad { background:#e5594f22; color:var(--neg); }
+  #err { display:none; background:#e5594f22; color:var(--neg); padding:12px 16px; border-radius:8px; margin-bottom:16px; }
+
+  th.sort { cursor:pointer; user-select:none; }
+  th.sort:hover { color:var(--text); }
+  th.sort.act { color:var(--acc); }
+  #resMenu, .menu { display:none; position:fixed; z-index:20; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; box-shadow:0 8px 24px #0008; }
+  #resMenu.open, .menu.open { display:block; }
+  #resMenu label, .menu label { display:flex; gap:9px; align-items:center; padding:5px 0; cursor:pointer; }
+  #resMenu input, .menu input { width:16px; height:16px; cursor:pointer; }
+  /* окно выбора периода */
+  #modal { display:none; position:fixed; inset:0; background:#000a; z-index:10; align-items:center; justify-content:center; }
+  #modal.open { display:flex; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; width:min(980px,96vw); padding:18px 20px; }
+  .box h3 { margin:0 0 14px; font-size:16px; }
+  .cols { display:grid; grid-template-columns:.6fr 1.3fr 1.9fr; gap:14px; }
+  .col { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .col h4 { display:flex; align-items:center; justify-content:space-between; }
+  .selAll { background:none; border:0; color:var(--acc); font:inherit; font-size:12px; text-transform:none; letter-spacing:0; cursor:pointer; padding:0; }
+  .selAll:hover { text-decoration:underline; }
+  .col h4x { margin:0 0 8px; font-size:12px; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  .col .list { max-height:300px; overflow:auto; }
+  .col label { white-space:nowrap; display:flex; gap:9px; align-items:center; padding:4px 0; cursor:pointer; }
+  .col input { width:16px; height:16px; accent-color:var(--acc); cursor:pointer; }
+  .foot { display:flex; gap:10px; margin-top:16px; align-items:center; }
+</style>
+</head>
+<body>
+<div id="tb"><div class="tt pywebview-drag-region" id="tbd"><img src="icon.png" alt="">Trader Dashboard</div>
+  <button id="wmin" title="Свернуть">&#8212;</button><button id="wmax" title="Развернуть">&#9633;</button><button id="wcls" class="x" title="Закрыть">&#10005;</button></div>
+<div class="rz" style="left:0;right:0;bottom:0;height:4px;cursor:s-resize" data-d="6"></div>
+<div class="rz" style="left:0;top:34px;bottom:0;width:4px;cursor:w-resize" data-d="1"></div>
+<div class="rz" style="right:0;top:34px;bottom:0;width:4px;cursor:e-resize" data-d="2"></div>
+<div class="rz" style="right:0;bottom:0;width:12px;height:12px;cursor:se-resize" data-d="8"></div>
+<div class="rz" style="left:0;bottom:0;width:12px;height:12px;cursor:sw-resize" data-d="7"></div>
+<script>
+window.addEventListener('pywebviewready',()=>{
+  document.documentElement.classList.add('app');
+  const A=pywebview.api;
+  wmin.onclick=()=>A.minimize(); wmax.onclick=()=>A.toggle_max(); wcls.onclick=()=>A.close();
+  tbd.addEventListener('dblclick',()=>A.toggle_max());
+  document.querySelectorAll('.rz').forEach(e=>e.addEventListener('mousedown',ev=>{ev.preventDefault();A.resize(+e.dataset.d);}));
+});
+</script>
+<header>
+  <h1>Trader Dashboard</h1>
+  <button class="btn" id="open">Выбрать период</button>
+  <div class="seg" id="unit">
+    <button data-u="r">R</button>
+    <button data-u="usd" class="on">$</button>
+  </div>
+  <span class="sp"></span>
+  <span id="status"></span>
+  <button class="btn" id="reload">Обновить из таблицы</button>
+</header>
+
+<div id="modal">
+  <div class="box">
+    <h3>Выбор периода</h3>
+    <div class="cols">
+      <div class="col"><h4>Годы</h4><div class="list" id="l-year"></div></div>
+      <div class="col"><h4>Месяцы<button class="selAll" data-g="month"></button></h4><div class="list" id="l-month"></div></div>
+      <div class="col"><h4>Недели<button class="selAll" data-g="week"></button></h4><div class="list" id="l-week"></div></div>
+    </div>
+    <div class="foot">
+      <button class="btn" id="reset">Сбросить</button>
+      <span class="sp"></span>
+      <button class="btn" id="cancel">Отмена</button>
+      <button class="btn primary" id="apply">Применить</button>
+    </div>
+  </div>
+</div>
+
+<div id="resMenu">
+  <label><input type="checkbox" data-r="take" checked style="accent-color:#00e676">Тейк</label>
+  <label><input type="checkbox" data-r="be" checked style="accent-color:#ffd600">БУ</label>
+  <label><input type="checkbox" data-r="stop" checked style="accent-color:#e5594f">Стоп лосс</label>
+</div>
+
+<div id="sessMenu" class="menu"></div>
+
+<div id="tickMenu" class="menu">
+  <label><input type="checkbox" data-t="index" checked>Индексы</label>
+  <label><input type="checkbox" data-t="forex" checked>Форекс</label>
+  <label><input type="checkbox" data-t="stock" checked>Акции</label>
+  <label><input type="checkbox" data-t="crypto" checked>Крипта</label>
+  <label><input type="checkbox" data-t="other" checked>Другое</label>
+</div>
+
+<main>
+  <div id="err"></div>
+  <div class="cards" id="cards"></div>
+  <div class="grid">
+    <div class="panel"><h2 id="t1">Результат по периодам</h2><div class="chart"><canvas id="c1"></canvas></div></div>
+    <div class="panel"><h2>Сделки по периодам</h2><div class="chart"><canvas id="c2"></canvas></div></div>
+    <div class="panel wide"><h2 id="t4">Винрейт за выбранный период</h2><div class="chart"><canvas id="c4"></canvas></div></div>
+    <div class="panel wide"><h2 id="t3">Кривая капитала</h2><div class="chart"><canvas id="c3"></canvas></div></div>
+    <div class="row2">
+    <div class="panel"><h2>Правила по дням (2 стопа или 3 сделки)</h2><div class="scroll" id="rules"></div></div>
+    <div class="panel"><h2 id="t5">Сделки выбранного периода</h2><div class="scroll" id="trades"></div></div>
+    </div>
+  </div>
+</main>
+<script>
+Chart.defaults.animation = false;
+const MONTHS = ['янв','фев','мар','апр','май','июн','июл','авг','сент','окт','ноя','дек'];
+const MONTHS_FULL = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+let ALL = [], unit = 'usd', charts = {};
+let sel = { year:new Set(), month:new Set(), week:new Set() };   // применённый выбор
+let draft = null;                                                  // выбор в открытом окне
+let firstLoad = true;
+
+const $ = s => document.querySelector(s);
+const fmt = (v, d=2) => (v>0?'+':'') + v.toFixed(d).replace('.', ',');
+const cls = v => v>0 ? 'pos' : v<0 ? 'neg' : 'mute';
+// тип сделки по слову из колонки «Результат» (если слова нет — по знаку R)
+const kind = t => t.result==='Тейк' ? 'take' : t.result==='Стоп' ? 'stop' : t.result==='БУ' ? 'be' : (t.rr>0 ? 'take' : t.rr<0 ? 'stop' : 'be');
+const val = t => unit==='r' ? t.rr : (t.usd ?? 0);
+const U = () => unit==='r' ? 'R' : '$';
+
+function parseDate(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function mondayOf(d){ const x = new Date(d); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; }
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay()||7));
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(),0,1));
+  return [t.getUTCFullYear(), Math.ceil(((t - y0)/86400000 + 1)/7)];
+}
+// период сделки на заданном уровне: year | month | week
+function periodOf(t, g){
+  const d = parseDate(t.date);
+  if (g==='year') return { key:String(d.getFullYear()), label:String(d.getFullYear()), short:String(d.getFullYear()) };
+  if (g==='day') { const wd = ['вс','пн','вт','ср','чт','пт','сб'][d.getDay()], dm = t.date.slice(8)+'.'+t.date.slice(5,7); return { key:t.date, label:wd+' '+dm, short:dm, lines:[wd, dm] }; }
+  if (g==='month') { const l = MONTHS_FULL[d.getMonth()]+' '+d.getFullYear(); return { key:t.date.slice(0,7), label:l, short:l }; }
+  const [wy, w] = isoWeek(d), mon = mondayOf(d), sun = new Date(mon); sun.setDate(sun.getDate()+6);
+  const r = `${mon.getDate()} ${MONTHS[mon.getMonth()]} - ${sun.getDate()} ${MONTHS[sun.getMonth()]}`;
+  return { key:`${wy}-W${String(w).padStart(2,'0')}`, label:`нед. ${w} · ${r}`, short:`нед. ${w}`, lines:[`нед. ${w}`, r] };
+}
+
+// все доступные периоды (новые сверху)
+const isoD = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+// календарь: каждый день от первой сделки до сегодня (чтобы в окне выбора были и недели без сделок)
+function calDays(){
+  if (!ALL.length) return [];
+  const ds = ALL.map(t=>t.date).sort(), today = new Date(); today.setHours(0,0,0,0);
+  const end = new Date(Math.max(+today, +parseDate(ds[ds.length-1]))), out = [];
+  for (let d = parseDate(ds[0]); d <= end; d.setDate(d.getDate()+1)) out.push({ date:isoD(d) });
+  return out;
+}
+function options(g){
+  const m = new Map();
+  ALL.concat(calDays()).forEach(t => { const p = periodOf(t,g); if (!m.has(p.key)) m.set(p.key, p); });
+  return [...m.values()].sort((a,b)=>b.key.localeCompare(a.key));
+}
+
+// Вложенный выбор: год обязателен; месяцы сужают год; недели сужают месяцы.
+function inSel(t, S){
+  if (!S.year.has(periodOf(t,'year').key)) return false;
+  if (S.month.size && !S.month.has(periodOf(t,'month').key)) return false;
+  if (S.week.size && !S.week.has(periodOf(t,'week').key)) return false;
+  return true;
+}
+const filtered = () => ALL.filter(t => inSel(t, sel));
+// из года — столбцы по месяцам, из месяцев — по неделям, из недель — по дням
+function finest(){ return sel.week.size ? 'day' : sel.month.size ? 'week' : 'month'; }
+function summary(){
+  const g = sel.week.size ? 'week' : sel.month.size ? 'month' : 'year';
+  const names = options(g).filter(p=>sel[g].has(p.key)).map(p=>p.short);
+  if (g==='year' || !names.length) return names.join(', ');
+  return names.length<=3 ? names.join(', ') : `${names.length} ${g==='week'?'нед.':'мес.'}`;
+}
+// что доступно в окне выбора при текущих галочках
+function available(g, S){
+  if (g==='year') return options('year');
+  const seen = new Set();
+  ALL.concat(calDays()).forEach(t => {
+    if (!S.year.has(periodOf(t,'year').key)) return;
+    if (g==='week' && !S.month.has(periodOf(t,'month').key)) return;
+    seen.add(periodOf(t,g).key);
+  });
+  return options(g).filter(p=>seen.has(p.key));
+}
+function prune(S){   // убираем галочки, потерявшие родителя
+  S.month = new Set([...S.month].filter(k=>available('month',S).some(p=>p.key===k)));
+  S.week  = new Set([...S.week ].filter(k=>available('week', S).some(p=>p.key===k)));
+}
+
+function stats(list){
+  const wins = list.filter(t=>kind(t)==='take').length, loss = list.filter(t=>kind(t)==='stop').length, be = list.length-wins-loss;
+  const sum = list.reduce((a,t)=>a+val(t),0);
+  let eq=0, peak=0, dd=0;
+  list.forEach(t=>{ eq+=val(t); peak=Math.max(peak,eq); dd=Math.min(dd,eq-peak); });
+  const okDir = list.filter(t=>t.dirOk==='Правильно').length;
+  const okAll = list.filter(t=>t.dirOk==='Правильно' && t.tvhOk==='Правильно').length;
+  return { n:list.length, wins, loss, be, sum, dd,
+    wr: wins+loss ? wins/(wins+loss)*100 : 0,
+    okDir: list.length ? okDir/list.length*100 : 0,
+    okAll: list.length ? okAll/list.length*100 : 0,
+    avg: list.length ? list.reduce((a,t)=>a+t.rr,0)/list.length : 0,
+    // средний R с учётом разного риска: Σ итог $ / Σ риск $ (только сделки, где указаны оба)
+    wN: list.filter(t=>t.risk>0 && t.usd!=null).length,
+    avgW: (()=>{ const w=list.filter(t=>t.risk>0 && t.usd!=null), r=w.reduce((a,t)=>a+t.risk,0); return r ? w.reduce((a,t)=>a+t.usd,0)/r : null; })(),
+    uN: list.filter(t=>t.usd!=null).length,
+    avgUsd: (()=>{ const u=list.filter(t=>t.usd!=null); return u.length ? u.reduce((a,t)=>a+t.usd,0)/u.length : 0; })() };
+}
+
+// Правило: 2 стопа или 3 сделки за день = стоп. Нарушение = сделка после этого момента.
+function ruleDays(list){
+  const days = {};
+  list.forEach(t => (days[t.date] ||= []).push(t));
+  return Object.entries(days).sort().map(([date, ts])=>{
+    let stops=0, viol=0;
+    ts.forEach((t,i)=>{ if (stops>=2 || i>=3) viol++; if (kind(t)==='stop') stops++; });
+    return { date, n:ts.length, takes:ts.filter(t=>kind(t)==='take').length, stops, viol, sum:ts.reduce((a,t)=>a+val(t),0) };
+  });
+}
+
+// ---------- классификация тикеров: индексы / форекс / акции / крипта / другое ----------
+const INDEX = new Set(['US100','US500','US30','US2000','GER30','GER40','DE30','DE40','UK100','FRA40','EU50','JP225','HK50','AUS200','ES35','USDIDX','DXY','NAS100','SPX500']);
+const CCY = new Set(['USD','EUR','GBP','GPB','JPY','CHF','AUD','NZD','CAD','SEK','NOK','DKK','PLN','CZK','HUF','MXN','ZAR','TRY','SGD','HKD','CNH','CNY']);   // GPB — опечатка в таблице (EURGPB)
+const CRYPTO = new Set(['BTC','ETH','SOL','XRP','ADA','DOGE','LTC','DOT','AVE','AAVE','ALG','ALGO','SHB','SHIB','BNB','LINK','MATIC','AVAX','TRX','XLM','ATOM','UNI','NEAR','APT','ARB','OP','PEPE','SUI','TON','BCH','ETC','FIL','ICP','HBAR','INJ','RUNE','MKR','COMP','CRV','SAND','MANA','AXS','APE','GRT','LDO','TIA','SEI','WLD','FET','RNDR','IMX','EGLD','FTM','XMR','ZEC','DASH','EOS','XTZ','VET','THETA','KAS']);
+// «другое»: металлы, нефть и газ (и всё незнакомое)
+const OTHER = new Set(['XAU','XAG','XPT','XPD','GOLD','SILVER','WTI','BRENT','XTI','XBR','NGAS','NATGAS','COPPER','OIL']);
+const STOCK_EXTRA = new Set(['GE30']);   // в таблице GE.US записана как GE30
+function tickKind(t){
+  const sym = (t.ticker||'').toUpperCase().replace(/\s.*$/,'');            // «ALGUSD (ALGO)» → ALGUSD
+  if (INDEX.has(sym)) return 'index';
+  if (sym.length===6 && CCY.has(sym.slice(0,3)) && CCY.has(sym.slice(3))) return 'forex';
+  const base = sym.replace(/(USDT|USD)$/,'');
+  if (OTHER.has(sym) || OTHER.has(base)) return 'other';
+  if (CRYPTO.has(sym) || (CRYPTO.has(base) && base!==sym)) return 'crypto';
+  if (STOCK_EXTRA.has(sym) || /^[A-Z]{1,5}(\.[A-Z]{1,3})?$/.test(sym)) return 'stock';
+  return 'other';
+}
+let tickSel = new Set(['index','forex','stock','crypto','other']);
+
+// ---------- сессии: берём из колонки «Сессия» таблицы; «Лондон/Америка» = пересечение двух сессий ----------
+const SESS_ORDER = ['Азия','Лондон','Перерыв днем','Америка'];
+const sessNorm = x => x.trim().replace(/^Перевыв/i,'Перерыв').replace(/^Перерыв\s*днём?$/i,'Перерыв днем');   // опечатки из таблицы
+const sessParts = t => (t.session||'').split('/').map(sessNorm).filter(Boolean);
+const sessLabel = t => sessParts(t).join('/') || '—';
+function sessOptions(){
+  const set = new Set(); ALL.forEach(t => sessParts(t).forEach(p => set.add(p)));
+  return [...set].sort((a,b)=>{ const i=SESS_ORDER.indexOf(a), j=SESS_ORDER.indexOf(b); return (i<0?99:i)-(j<0?99:j) || a.localeCompare(b); });
+}
+let sessOff = new Set();   // снятые галочки; сделка показывается, если хотя бы одна её сессия не снята
+
+// ---------- таблица сделок: фильтры по итогу, тикеру и сессии, сортировка по дате ----------
+const shotId = u => { const m = /\/d\/([\w-]+)/.exec(u||''); return m ? m[1] : ''; };
+const tradeRow = t => `<tr><td>${t.date.slice(8)}.${t.date.slice(5,7)}</td><td>${t.time.split(':').slice(0,2).map((x,i)=>i?x:x.padStart(2,'0')).join(':')}</td><td>${sessLabel(t)}</td><td>${t.ticker}</td><td>${t.side}</td>
+      <td>${t.tvhType||'—'}</td><td>${t.result}</td><td class="${cls(val(t))}">${fmt(val(t))}</td>
+      <td class="mute">${t.dirOk[0]||'–'} / ${t.tvhOk[0]||'–'}</td>
+      <td>${shotId(t.link) ? `<a href="#" class="shot" data-id="${shotId(t.link)}" data-t="${t.date.slice(8)}.${t.date.slice(5,7)} ${t.time.slice(0,5)} · ${t.ticker}">Ссылка</a>` : '<span class="mute">—</span>'}</td></tr>`;
+let curList = [], dateDir = 'asc', resSel = new Set(['take','be','stop']);
+function renderTrades(){
+  let rows = curList.filter(t => resSel.has(kind(t)) && tickSel.has(tickKind(t)) && (!sessParts(t).length || sessParts(t).some(p=>!sessOff.has(p))));
+  if (dateDir==='desc') rows = [...rows].reverse();
+  const filt = resSel.size<3, tfilt = tickSel.size<5, sfilt = sessOff.size>0, anyFilt = filt || tfilt || sfilt;
+  $('#t5').textContent = `Сделки выбранного периода (${rows.length}${anyFilt?' из '+curList.length:''})`;
+  $('#trades').innerHTML = `<table><tr>
+      <th class="sort act" data-sort="date" title="Сортировка по дате">Дата ${dateDir==='asc'?'▲':'▼'}</th>
+      <th>Время</th><th class="sort${sfilt?' act':''}" data-sort="sess" title="Выбрать сессию">Сессия ▾</th>
+      <th class="sort${tfilt?' act':''}" data-sort="tick" title="Выбрать тип инструмента">Тикер ▾</th><th>Напр.</th><th>ТВХ</th>
+      <th class="sort${filt?' act':''}" data-sort="res" title="Выбрать, какие итоги показывать">Итог ▾</th>
+      <th>${U()}</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` +
+    (rows.length ? rows.map(tradeRow).join('')
+      : `<tr><td colspan="10" class="mute">Нет сделок с такими фильтрами</td></tr>`) + `</table>`;
+}
+const MENUS = ['#resMenu','#tickMenu','#sessMenu'];
+$('#trades').addEventListener('click', e => {
+  const th = e.target.closest('th.sort'); if (!th) return;
+  const kindOf = th.dataset.sort;
+  if (kindOf==='date') { dateDir = dateDir==='asc' ? 'desc' : 'asc'; renderTrades(); return; }
+  const id = kindOf==='tick' ? '#tickMenu' : kindOf==='sess' ? '#sessMenu' : '#resMenu', menu = $(id), r = th.getBoundingClientRect();
+  MENUS.filter(m=>m!==id).forEach(m=>$(m).classList.remove('open'));
+  if (kindOf==='sess') {   // пункты зависят от данных
+    menu.innerHTML = sessOptions().map(p=>`<label><input type="checkbox" data-s="${p}"${sessOff.has(p)?'':' checked'}>${p}</label>`).join('');
+  } else {
+    menu.querySelectorAll('input').forEach(i => i.checked = kindOf==='tick' ? tickSel.has(i.dataset.t) : resSel.has(i.dataset.r));
+  }
+  menu.style.left = r.left+'px'; menu.style.top = (r.bottom+4)+'px';
+  menu.classList.toggle('open'); e.stopPropagation();
+});
+MENUS.forEach(m => $(m).addEventListener('click', e => e.stopPropagation()));
+$('#tickMenu').addEventListener('change', e => {
+  const i = e.target; i.checked ? tickSel.add(i.dataset.t) : tickSel.delete(i.dataset.t);
+  if (!tickSel.size) { tickSel.add(i.dataset.t); i.checked = true; }   // хотя бы один тип должен остаться
+  renderTrades();
+});
+$('#resMenu').addEventListener('change', e => {
+  const i = e.target; i.checked ? resSel.add(i.dataset.r) : resSel.delete(i.dataset.r);
+  if (!resSel.size) { resSel.add(i.dataset.r); i.checked = true; }   // хотя бы один вид должен остаться
+  renderTrades();
+});
+$('#sessMenu').addEventListener('change', e => {
+  const i = e.target; i.checked ? sessOff.delete(i.dataset.s) : sessOff.add(i.dataset.s);
+  if (sessOff.size >= sessOptions().length) { sessOff.delete(i.dataset.s); i.checked = true; }   // хотя бы одна сессия должна остаться
+  renderTrades();
+});
+document.addEventListener('click', () => MENUS.forEach(m=>$(m).classList.remove('open')));
+
+const cfgs = {};
+function mk(id, cfg){ charts[id]?.destroy(); cfgs[id] = cfg; charts[id] = new Chart($('#'+id), cfg); }
+
+// ---------- увеличение графика на весь экран ----------
+const ICON_ZOOM = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6"/></svg>';
+const ICON_CLOSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+document.body.insertAdjacentHTML('beforeend', '<div id="zoom"><div class="zbox"><h2 id="zt"></h2><button class="zoomBtn zclose" title="Закрыть (Esc)">'+ICON_CLOSE+'</button><div class="zchart"><canvas id="zc"></canvas></div></div></div>');
+let zChart = null, zTimer = null;
+function openZoom(id){
+  const cfg = cfgs[id]; if (!cfg) return;
+  clearTimeout(zTimer); zChart?.destroy();
+  $('#zt').textContent = $('#'+id).closest('.panel').querySelector('h2').textContent;
+  $('#zoom').classList.add('open');
+  const sc = { ...(cfg.options.scales||{}) };
+  if (sc.x) {
+    const dense = cfg.data.labels.length > 40;
+    sc.x = { ...sc.x, ticks:{ ...sc.x.ticks, maxTicksLimit:400, autoSkip:true, font:{ size: dense ? 10 : 12 },
+      ...(dense ? { minRotation:90, maxRotation:90, callback(v){ const l=this.getLabelForValue(v); return Array.isArray(l) ? l.join(' ') : l; } } : {}) } };
+  }
+  zChart = new Chart($('#zc'), { type:cfg.type, data:cfg.data, options:{ ...cfg.options, scales:sc } });
+}
+function closeZoom(){
+  $('#zoom').classList.remove('open');
+  zTimer = setTimeout(()=>{ zChart?.destroy(); zChart = null; }, 320);
+}
+['c1','c2','c3','c4'].forEach(id => {
+  const b = document.createElement('button');
+  b.className = 'zoomBtn'; b.title = 'Увеличить'; b.innerHTML = ICON_ZOOM;
+  b.onclick = () => openZoom(id);
+  $('#'+id).closest('.panel').appendChild(b);
+});
+$('#zoom .zclose').onclick = closeZoom;
+
+// ---------- скриншот сделки из Google Диска ----------
+document.body.insertAdjacentHTML('beforeend', '<div id="shot"><div class="zbox"><div class="zhead"><h2 id="st"></h2><a id="sl" target="_blank" rel="noopener">Открыть в Google Диске ↗</a><div class="zt"><span id="zp">100%</span><button id="zm" title="Уменьшить">−</button><button id="zpl" title="Увеличить">+</button><button id="zr" title="Вписать в окно (двойной клик по картинке)">⟲</button><span>колесо — масштаб, перетаскивание — сдвиг</span></div></div><button class="zoomBtn zclose" title="Закрыть (Esc)">'+ICON_CLOSE+'</button><div class="simg"><img id="sf" alt="Скриншот сделки"><div id="serr" class="mute">Не удалось загрузить скриншот. Откройте его в Google Диске по ссылке сверху.</div></div></div></div>');
+let sTimer = null;
+function openShot(id, title){
+  clearTimeout(sTimer);
+  $('#st').textContent = 'Сделка ' + title;
+  $('#sl').href = 'https://drive.google.com/file/d/'+id+'/view';
+  const img = $('#sf'); img.hidden = false; $('#serr').hidden = true;
+  const srcs = ['https://lh3.googleusercontent.com/d/'+id+'=w2400', 'https://drive.google.com/thumbnail?id='+id+'&sz=w2400'];
+  let k = 0;
+  img.referrerPolicy = 'no-referrer';
+  img.onload = fitShot;
+  img.onerror = () => { if (++k < srcs.length) img.src = srcs[k]; else { img.hidden = true; $('#serr').hidden = false; } };
+  img.removeAttribute('src'); img.src = srcs[0];
+  $('#shot').classList.add('open');
+}
+// масштаб и сдвиг картинки: колесо (с Ctrl или без) — масштаб к курсору, левая кнопка — перетаскивание
+const V = { s:1, x:0, y:0, w:0, h:0 };
+const shotBox = () => $('#shot .simg');
+function applyShot(){ const img=$('#sf'); img.style.transform = `translate(${V.x}px,${V.y}px) scale(${V.s})`; $('#zp').textContent = Math.round(V.s*100)+'%'; }
+function fitShot(){
+  const img = $('#sf'), b = shotBox(), cw = b.clientWidth, ch = b.clientHeight, nw = img.naturalWidth, nh = img.naturalHeight;
+  if (!nw) return;
+  const k = Math.min(cw/nw, ch/nh, 1);
+  V.w = nw*k; V.h = nh*k; img.style.width = V.w+'px'; img.style.height = V.h+'px';
+  V.s = 1; V.x = (cw-V.w)/2; V.y = (ch-V.h)/2; applyShot();
+}
+function zoomAt(f, px, py){
+  const ns = Math.min(12, Math.max(0.3, V.s*f)); f = ns/V.s;
+  V.x = px - (px - V.x)*f; V.y = py - (py - V.y)*f; V.s = ns; applyShot();
+}
+const centerZoom = f => { const b = shotBox(); zoomAt(f, b.clientWidth/2, b.clientHeight/2); };
+$('#shot').addEventListener('wheel', e => {
+  e.preventDefault();                       // не прокручивать страницу и не менять масштаб браузера
+  if (!e.target.closest('.simg')) return;
+  const r = shotBox().getBoundingClientRect();
+  zoomAt(e.deltaY < 0 ? 1.15 : 1/1.15, e.clientX - r.left, e.clientY - r.top);
+}, { passive:false });
+let drag = null;
+$('#sf').addEventListener('pointerdown', e => { if (e.button!==0) return; e.preventDefault(); drag = { x:e.clientX-V.x, y:e.clientY-V.y }; e.target.setPointerCapture(e.pointerId); e.target.classList.add('drag'); });
+$('#sf').addEventListener('pointermove', e => { if (!drag) return; V.x = e.clientX-drag.x; V.y = e.clientY-drag.y; applyShot(); });
+['pointerup','pointercancel'].forEach(t => $('#sf').addEventListener(t, e => { drag = null; e.target.classList.remove('drag'); }));
+$('#sf').addEventListener('dblclick', fitShot);
+$('#zpl').onclick = () => centerZoom(1.3); $('#zm').onclick = () => centerZoom(1/1.3); $('#zr').onclick = fitShot;
+window.addEventListener('resize', () => { if ($('#shot').classList.contains('open')) fitShot(); });
+
+function closeShot(){ $('#shot').classList.remove('open'); sTimer = setTimeout(()=>{ $('#sf').removeAttribute('src'); }, 320); }
+$('#shot .zclose').onclick = closeShot;
+$('#shot').addEventListener('click', e => { if (e.target.id==='shot') closeShot(); });
+document.addEventListener('click', e => { const a = e.target.closest('a.shot'); if (!a) return; e.preventDefault(); openShot(a.dataset.id, a.dataset.t); });
+
+// ---------- сделки одного дня (клик по дате в «Правилах по дням») ----------
+document.body.insertAdjacentHTML('beforeend', '<div id="day"><div class="dbox"><h2 id="dt"></h2><button class="zoomBtn zclose" title="Закрыть (Esc)">'+ICON_CLOSE+'</button><div class="dbody" id="db"></div></div></div>');
+function openDay(date){
+  const rows = curList.filter(t=>t.date===date), dm = date.slice(8)+'.'+date.slice(5,7)+'.'+date.slice(0,4);
+  $('#dt').textContent = `Сделки за ${dm} (${rows.length})`;
+  $('#db').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Сессия</th><th>Тикер</th><th>Напр.</th><th>ТВХ</th><th>Итог</th><th>${U()}</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` + rows.map(tradeRow).join('') + '</table>';
+  $('#day').classList.add('open');
+}
+const closeDay = () => $('#day').classList.remove('open');
+$('#day .zclose').onclick = closeDay;
+$('#day').addEventListener('click', e => { if (e.target.id==='day') closeDay(); });
+$('#rules').addEventListener('click', e => { const a = e.target.closest('a.dayLink'); if (!a) return; e.preventDefault(); openDay(a.dataset.d); });
+$('#zoom').addEventListener('click', e => { if (e.target.id==='zoom') closeZoom(); });
+document.addEventListener('keydown', e => { if (e.key!=='Escape') return; if ($('#shot').classList.contains('open')) closeShot(); else if ($('#day').classList.contains('open')) closeDay(); else if ($('#zoom').classList.contains('open')) closeZoom(); });
+const gridC = '#252d38', tick = '#8794a6';
+const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:tick } } },
+  scales:{ x:{ ticks:{color:tick, maxRotation:0, autoSkip:true, maxTicksLimit:16}, grid:{color:gridC} }, y:{ ticks:{color:tick}, grid:{color:gridC} } } };
+
+function render(){
+  const days = calDays().filter(t=>inSel(t, sel)).map(t=>t.date), dmy = d=>d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
+  $('#open').textContent = 'Период: ' + (days.length ? (days[0]===days[days.length-1] ? dmy(days[0]) : dmy(days[0])+' – '+dmy(days[days.length-1])) : 'не выбран');
+  const list = filtered();
+  if (!list.length) { $('#cards').innerHTML = '<div class="card"><div class="l">Нет сделок за выбранный период</div></div>'; return; }
+  const s = stats(list), rd = ruleDays(list), viol = rd.reduce((a,d)=>a+(d.viol?1:0),0);
+
+  $('#cards').innerHTML = [
+    ['Результат', `<span class="${cls(s.sum)}">${fmt(s.sum)} ${U()}</span>`, summary()],
+    ['Сделок', s.n, `${s.wins} тейк · ${s.be} БУ · ${s.loss} стоп`],
+    ['Винрейт', s.wr.toFixed(0)+'%', 'тейк / (тейк + стоп)'],
+    unit==='usd'
+      ? ['Средний результат', `<span class="${cls(s.avgUsd)}">${fmt(s.avgUsd)} $</span>`, s.uN ? `на сделку (${s.uN} с суммой в $)` : 'нет сумм в $']
+      : (s.avgW!=null
+          ? ['Средний R', `<span class="${cls(s.avgW)}">${fmt(s.avgW)}</span>`, `с учётом риска, ${s.wN} сделок`]
+          : ['Средний R', `<span class="${cls(s.avg)}">${fmt(s.avg)}</span>`, 'простое среднее, риск не указан']),
+    ['Направление верно', s.okDir.toFixed(0)+'%', 'моя оценка в таблице'],
+    ['Направление + ТВХ', s.okAll.toFixed(0)+'%', 'обе оценки «Правильно»'],
+    ['Торговые дни', `<div class="r"><span>Кол-во торговых дней:</span><b>${rd.length}</b></div>
+      <div class="r"><span>Дней без нарушений:</span><b class="pos">${rd.length-viol}</b></div>
+      <div class="r"><span>Дней с нарушением:</span><b class="${viol?'warn':'pos'}">${viol}</b></div>`, null],
+  ].map(([l,v,sub])=>`<div class="card"><div class="l">${l}</div>${sub==null ? `<div class="rows">${v}</div>` : `<div class="v">${v}</div><div class="s">${sub}</div>`}</div>`).join('');
+
+  // группировка по самому мелкому из выбранных уровней
+  const g = finest(), m = new Map();
+  list.forEach(t=>{ const p = periodOf(t,g); if(!m.has(p.key)) m.set(p.key,{...p, list:[]}); m.get(p.key).list.push(t); });
+  // при выборе недель показываем все дни подряд, включая неторговые
+  if (g==='day') calDays().forEach(t => { if (inSel(t, sel) && !m.has(t.date)) m.set(t.date, {...periodOf(t,'day'), key:t.date, list:[]}); });
+  const gs = [...m.values()].sort((a,b)=>a.key.localeCompare(b.key));
+  const labels = gs.map(x=>x.lines || x.label), sums = gs.map(x=>+stats(x.list).sum.toFixed(2));
+
+  $('#t4').textContent = `Винрейт за выбранный период ${s.wr.toFixed(0)}%`;
+  $('#t1').textContent = `Результат по периодам, ${U()}`;
+  mk('c1', { type:'bar', data:{ labels, datasets:[{ data:gs.map((x,i)=>x.list.length?sums[i]:null), borderRadius:8, borderSkipped:false, backgroundColor:sums.map(v=>v>=0?'#00e676':'#ff1a1a'), hoverBackgroundColor:sums.map(v=>v>=0?'#00e676':'#ff1a1a') }] },
+    options:{ ...base, plugins:{ legend:{display:false} },
+      scales:{ x:base.scales.x, y:{ ...base.scales.y, grid:{ color:ctx=>ctx.tick&&ctx.tick.value===0?'#ffffff':gridC, lineWidth:ctx=>ctx.tick&&ctx.tick.value===0?2:1 } } } } });
+
+  const R=7;
+  const rad = ctx => { const ds=ctx.chart.data.datasets.slice(0,3), i=ctx.dataIndex, d=ctx.datasetIndex;
+    const nz=ds.map((x,k)=>k).filter(k=>ds[k].data[i]>0);
+    const bot=nz[0]===d, top=nz[nz.length-1]===d;
+    return { bottomLeft:bot?R:0, bottomRight:bot?R:0, topLeft:top?R:0, topRight:top?R:0 }; };
+  const bar = { stack:'a', yAxisID:'y', borderRadius:rad, borderSkipped:false, barPercentage:.5, categoryPercentage:.8, order:1 };
+  mk('c2', { data:{ labels, datasets:[
+      { type:'bar', label:'Тейк', data:gs.map(x=>stats(x.list).wins), backgroundColor:'#00e676', hoverBackgroundColor:'#00e676', ...bar },
+      { type:'bar', label:'БУ', data:gs.map(x=>stats(x.list).be), backgroundColor:'#ffd600', hoverBackgroundColor:'#ffd600', ...bar },
+      { type:'bar', label:'Стоп лосс', data:gs.map(x=>stats(x.list).loss), backgroundColor:'#ff1a1a', hoverBackgroundColor:'#ff1a1a', ...bar },
+    ] },
+    options:{ ...base, scales:{ x:{...base.scales.x, stacked:true}, y:{...base.scales.y, stacked:true} } } });
+
+  mk('c4', { type:'line', data:{ labels, datasets:[
+      { label:'Винрейт %', data:gs.map(x=>x.list.length ? +stats(x.list).wr.toFixed(0) : null), spanGaps:true,
+        borderColor:'#5b9cf5', backgroundColor:'#5b9cf5', pointRadius:4, pointHoverRadius:5, cubicInterpolationMode:'monotone', clip:false } ] },
+    options:{ ...base, layout:{ padding:{ top:10, bottom:2 } },
+      plugins:{ legend:{display:false}, tooltip:{ callbacks:{
+        label: c => 'Винрейт: ' + c.parsed.y + '%',
+        afterLabel: c => { const st = stats(gs[c.dataIndex].list); return [`Сделок: ${st.n}`, `Тейк: ${st.wins} · БУ: ${st.be} · Стоп: ${st.loss}`]; } } } },
+      scales:{ x:{ ...base.scales.x, offset:true }, y:{ min:0, max:100, ticks:{ color:tick, stepSize:25, callback:v=>v+'%' }, grid:{ color:ctx=>ctx.tick&&ctx.tick.value===50?'#5b6b82':gridC } } } } });
+
+  let eq=0, peak=0; const pts=[], ddp=[];
+  list.forEach(t=>{ eq+=val(t); peak=Math.max(peak,eq); pts.push(+eq.toFixed(2)); ddp.push(+(eq-peak).toFixed(2)); });
+  $('#t3').textContent = `Сделки и просадка, ${U()}`;
+  mk('c3', { type:'line', data:{ labels:list.map(t=>t.date.slice(8)+'.'+t.date.slice(5,7)), datasets:[
+      { label:'Сделки в $', data:pts, borderColor:'#5b9cf5', pointRadius:list.length>60?0:3, tension:.15 },
+      { label:'Просадка', data:ddp, borderColor:'#e5594f', backgroundColor:'#e5594f33', fill:true, pointRadius:0, tension:.15 } ] },
+    options:{ ...base, plugins:{ legend:{ labels:{ color:tick, generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>({...l, fillStyle:l.strokeStyle})) } } }, scales:{ x:{ ticks:{ color:tick, maxTicksLimit:14, autoSkip:true, maxRotation:0 }, grid:{color:gridC} }, y:base.scales.y } } });
+
+  $('#rules').innerHTML = `<table><tr><th>Дата</th><th>Сделок</th><th>Тейков</th><th>Стопов</th><th>Итог</th><th>Статус</th></tr>` +
+    rd.map(d=>`<tr><td><a href="#" class="dayLink" data-d="${d.date}" title="Показать сделки этого дня">${d.date.slice(8)}.${d.date.slice(5,7)}</a></td><td>${d.n}</td><td>${d.takes}</td><td>${d.stops}</td>
+      <td class="${cls(d.sum)}">${fmt(d.sum)}</td>
+      <td>${d.viol?`<span class="tag bad">+${d.viol} сверх лимита</span>`:'<span class="tag ok">в рамках</span>'}</td></tr>`).join('') + `</table>`;
+
+  curList = list; renderTrades();
+}
+
+// ---------- окно выбора периода ----------
+const HINT = { month:'Сначала отметьте год', week:'Сначала отметьте месяц' };
+function drawModal(){
+  ['year','month','week'].forEach(g=>{
+    const items = available(g, draft);
+    const traded = new Set(ALL.map(t=>periodOf(t,g).key));
+    $('#l-'+g).innerHTML = items.length ? items.map(p=>
+      `<label><input type="checkbox" data-g="${g}" value="${p.key}"${draft[g].has(p.key)?' checked':''}>${p.label}${traded.has(p.key)?'':' <span class="mute">· без сделок</span>'}</label>`).join('')
+      : `<div class="mute">${HINT[g]||'Нет данных'}</div>`;
+  });
+  document.querySelectorAll('.selAll').forEach(b=>{
+    const items = available(b.dataset.g, draft), all = items.length && items.every(p=>draft[b.dataset.g].has(p.key));
+    b.style.visibility = items.length ? 'visible' : 'hidden';
+    b.textContent = all ? 'Снять всё' : 'Выбрать всё';
+  });
+  $('#apply').disabled = !draft.year.size;
+}
+document.querySelectorAll('.selAll').forEach(b => b.onclick = () => {
+  const g = b.dataset.g, items = available(g, draft), all = items.every(p=>draft[g].has(p.key));
+  items.forEach(p => all ? draft[g].delete(p.key) : draft[g].add(p.key));
+  prune(draft); drawModal();
+});
+function openModal(){
+  draft = { year:new Set(sel.year), month:new Set(sel.month), week:new Set(sel.week) };
+  drawModal(); $('#modal').classList.add('open');
+}
+const closeModal = () => $('#modal').classList.remove('open');
+$('#open').onclick = openModal;
+$('#cancel').onclick = closeModal;
+$('#modal').onclick = e => { if (e.target.id==='modal') closeModal(); };
+$('#reset').onclick = () => { draft = { year:new Set(), month:new Set(), week:new Set() }; drawModal(); };
+$('#modal').addEventListener('change', e => {
+  const c = e.target; if (c.type!=='checkbox') return;
+  c.checked ? draft[c.dataset.g].add(c.value) : draft[c.dataset.g].delete(c.value);
+  prune(draft); drawModal();
+});
+$('#apply').onclick = () => { sel = draft; closeModal(); render(); };
+
+$('#unit').onclick = e => { const u=e.target.dataset.u; if(!u) return; unit=u;
+  document.querySelectorAll('#unit button').forEach(b=>b.classList.toggle('on',b.dataset.u===u)); render(); };
+
+async function load(){
+  $('#status').textContent = 'загрузка…'; $('#err').style.display='none';
+  try {
+    const j = window.TRADES_API ? await window.TRADES_API() : await (await fetch('/api/trades')).json();
+    if (j.error) throw new Error(j.error);
+    ALL = j;
+    if (firstLoad) {                       // по умолчанию — последняя неделя
+      const last = ALL[ALL.length-1];
+      if (last) { sel.year.add(periodOf(last,'year').key); sel.month.add(periodOf(last,'month').key); sel.week.add(periodOf(last,'week').key); }
+      firstLoad = false;
+    } else {                               // убираем периоды, которых больше нет
+      const ok = new Set(options('year').map(p=>p.key)); sel.year = new Set([...sel.year].filter(k=>ok.has(k))); prune(sel);
+    }
+    render();
+    $('#status').textContent = `${ALL.length} сделок · обновлено ${new Date().toLocaleTimeString('ru-RU')}`;
+  } catch(e) {
+    $('#err').textContent = 'Не удалось загрузить данные: ' + e.message + '. Запущен ли server.py и открыт ли доступ к таблице?';
+    $('#err').style.display='block'; $('#status').textContent='';
+  }
+}
+$('#reload').onclick = load;
+load();
+</script>
+</body>
+</html>
