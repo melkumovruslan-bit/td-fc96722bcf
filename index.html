@@ -16,9 +16,11 @@
   body { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); padding-bottom:env(safe-area-inset-bottom); -webkit-tap-highlight-color:transparent; }
   header { padding-top:calc(16px + env(safe-area-inset-top)); }
   #zoom, #day, #shot { padding-top:env(safe-area-inset-top); box-sizing:border-box; }
-  .sa.wide body { padding-top:52px; }
-  .sa.wide body::before { content:''; position:fixed; top:0; left:0; right:0; height:52px; background:#0f1318; z-index:10000; pointer-events:none; }
-  .sa.wide #zoom, .sa.wide #day, .sa.wide #shot { top:52px; padding-top:0; }
+  .sa { --top:64px; }          /* телефон: полоса статуса с «островом» выше */
+  .sa.wide { --top:52px; }     /* планшет */
+  .sa body { padding-top:var(--top); }
+  .sa body::before { content:''; position:fixed; top:0; left:0; right:0; height:var(--top); background:#0f1318; z-index:10000; pointer-events:none; }
+  .sa #zoom, .sa #day, .sa #shot { top:var(--top); padding-top:0; }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
 </style>
