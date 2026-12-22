@@ -89,3 +89,16 @@ document.addEventListener('DOMContentLoaded', () => {
   }, { passive: false });
   box.addEventListener('touchend', () => { d0 = 0; });
 });
+
+// режим запуска и метка версии (для диагностики на iPad)
+(() => {
+  const sa = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const de = document.documentElement;
+  const upd = () => { de.classList.toggle('sa', sa); de.classList.toggle('wide', innerWidth >= 700); };
+  upd(); addEventListener('resize', upd);
+  document.addEventListener('DOMContentLoaded', () => {
+    const h = document.querySelector('h1'); if (!h) return;
+    const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
+    m.textContent = 'v22.12 14:00 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+  });
+})();
