@@ -21,6 +21,11 @@
   .sa body { padding-top:var(--top); }
   .sa body::before { content:''; position:fixed; top:0; left:0; right:0; height:var(--top); background:#0f1318; z-index:10000; pointer-events:none; }
   .sa #zoom, .sa #day, .sa #shot { top:var(--top); padding-top:0; }
+  /* постоянно видимые полосы прокрутки (на iOS иначе появляются только при движении пальцем) */
+  .scroll::-webkit-scrollbar, .col .list::-webkit-scrollbar, #day .dbody::-webkit-scrollbar, .box::-webkit-scrollbar { width:12px; height:12px; }
+  .scroll::-webkit-scrollbar-track, .col .list::-webkit-scrollbar-track, #day .dbody::-webkit-scrollbar-track, .box::-webkit-scrollbar-track { background:#1d252f; border-radius:6px; }
+  .scroll::-webkit-scrollbar-thumb, .col .list::-webkit-scrollbar-thumb, #day .dbody::-webkit-scrollbar-thumb, .box::-webkit-scrollbar-thumb { background:#6b7d94; border-radius:6px; border:2px solid #1d252f; }
+  .scroll::-webkit-scrollbar-corner, .col .list::-webkit-scrollbar-corner, #day .dbody::-webkit-scrollbar-corner, .box::-webkit-scrollbar-corner { background:#1d252f; }
   #sf, #shot .simg { touch-action:none; }
   .btn, .seg button { min-height:40px; }
   @media (max-width:700px) {   /* телефон: поля меньше, карточки по две в ряд, графики и сделки на всю ширину */
