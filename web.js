@@ -66,7 +66,7 @@ window.TRADES_API = async function () {
       trades.push({
         sheet: name, n: row[0], date, time: row[6].trim() || '0:00:00', ticker: row[3].trim(), session: row[7].trim(),
         side: row[10].trim(), tvhType: row[13].trim(), result: row[14].trim(), rr: rr ?? 0, usd: pnl, risk,
-        dirOk: row[17].trim(), tvhOk: row[18].trim(), note: row[20].trim(), link: (links[name] || {})[rownum] || '',
+        pot: num(row[16]), dirOk: row[17].trim(), tvhOk: row[18].trim(), note: row[20].trim(), link: (links[name] || {})[rownum] || '',
       });
     });
   });
@@ -86,7 +86,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.querySelector('h1'); if (!h) return;
     const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
-    m.textContent = 'v23.12 14:44 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+    m.textContent = 'v24.12 23:03 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
   });
 })();
 

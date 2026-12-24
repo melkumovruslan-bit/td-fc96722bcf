@@ -241,6 +241,7 @@ window.addEventListener('pywebviewready',()=>{
     <div class="panel"><h2>Сделки по периодам</h2><div class="chart"><canvas id="c2"></canvas></div></div>
     <div class="panel wide"><h2 id="t4">Винрейт за выбранный период</h2><div class="chart"><canvas id="c4"></canvas></div></div>
     <div class="panel wide"><h2 id="t3">Кривая капитала</h2><div class="chart"><canvas id="c3"></canvas></div></div>
+    <div class="panel wide" id="potp"><h2 id="tpot">Цель по потенциалу</h2><div class="scroll" id="pot"></div></div>
     <div class="row2">
     <div class="panel"><h2>Правила по дням (2 стопа или 3 сделки)</h2><div class="scroll" id="rules"></div></div>
     <div class="panel"><h2 id="t5">Сделки выбранного периода</h2><div class="scroll" id="trades"></div></div>
@@ -395,6 +396,7 @@ let sessOff = new Set();   // снятые галочки; сделка пока
 const shotId = u => { const m = /\/d\/([\w-]+)/.exec(u||''); return m ? m[1] : ''; };
 const tradeRow = t => `<tr><td>${t.date.slice(8)}.${t.date.slice(5,7)}</td><td>${t.time.split(':').slice(0,2).map((x,i)=>i?x:x.padStart(2,'0')).join(':')}</td><td>${sessLabel(t)}</td><td>${t.ticker}</td><td>${t.side}</td>
       <td>${t.tvhType||'—'}</td><td>${t.result}</td><td class="${cls(val(t))}">${fmt(val(t))}</td>
+      <td>${t.pot==null ? '<span class="mute">—</span>' : t.pot}</td>
       <td class="mute">${t.dirOk[0]||'–'} / ${t.tvhOk[0]||'–'}</td>
       <td>${shotId(t.link) ? `<a href="#" class="shot" data-id="${shotId(t.link)}" data-t="${t.date.slice(8)}.${t.date.slice(5,7)} ${t.time.slice(0,5)} · ${t.ticker}">Ссылка</a>` : '<span class="mute">—</span>'}</td></tr>`;
 let curList = [], dateDir = 'asc', resSel = new Set(['take','be','stop']);
@@ -408,9 +410,9 @@ function renderTrades(){
       <th>Время</th><th class="sort${sfilt?' act':''}" data-sort="sess" title="Выбрать сессию">Сессия ▾</th>
       <th class="sort${tfilt?' act':''}" data-sort="tick" title="Выбрать тип инструмента">Тикер ▾</th><th>Напр.</th><th>ТВХ</th>
       <th class="sort${filt?' act':''}" data-sort="res" title="Выбрать, какие итоги показывать">Итог ▾</th>
-      <th>${U()}</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` +
+      <th>${U()}</th><th title="Потенциал в R: ход до выбивания стопа">Потенц.</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` +
     (rows.length ? rows.map(tradeRow).join('')
-      : `<tr><td colspan="10" class="mute">Нет сделок с такими фильтрами</td></tr>`) + `</table>`;
+      : `<tr><td colspan="11" class="mute">Нет сделок с такими фильтрами</td></tr>`) + `</table>`;
 }
 const MENUS = ['#resMenu','#tickMenu','#sessMenu'];
 $('#trades').addEventListener('click', e => {
@@ -573,13 +575,35 @@ const gridC = '#252d38', tick = '#8794a6';
 const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:tick } } },
   scales:{ x:{ ticks:{color:tick, maxRotation:0, autoSkip:true, maxTicksLimit:16}, grid:{color:gridC} }, y:{ ticks:{color:tick}, grid:{color:gridC} } } };
 
+
+// ---------- потенциал по сделкам (всегда в R) ----------
+// Потенциал в таблице = ход цены в R до выбивания стопа (0, если стоп достигнут). Для каждой сделки: потенциал, факт, сколько взято и остаток потенциала.
+function renderPot(list){
+  const wp = list.filter(t=>t.pot!=null);
+  $('#potp').style.display = wp.length ? '' : 'none';
+  if (!wp.length) return;
+  const rows = wp.map(t=>{
+    const d = `${t.date.slice(8)}.${t.date.slice(5,7)}`, tm = t.time.split(':').slice(0,2).map((x,i)=>i?x:x.padStart(2,'0')).join(':');
+    const has = t.pot>0, taken = has ? Math.max(t.rr,0)/t.pot*100 : null;
+    return `<tr><td>${d}</td><td>${tm}</td><td>${t.ticker}</td><td>${t.side}</td><td>${t.result||'—'}</td>
+      <td>${t.pot}</td><td class="${cls(t.rr)}">${fmt(t.rr)}</td>
+      <td>${has ? taken.toFixed(0)+'%' : '<span class="mute">—</span>'}</td>
+      <td class="${has ? 'warn' : 'mute'}">${has ? fmt(t.pot-t.rr) : '—'}</td></tr>`;
+  }).join('');
+  const pw = wp.filter(t=>t.pot>0), sp = pw.reduce((a,t)=>a+t.pot,0), sr = pw.reduce((a,t)=>a+t.rr,0), zero = wp.length-pw.length;
+  $('#tpot').textContent = `Потенциал по сделкам (${wp.length})`;
+  $('#pot').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Тикер</th><th>Напр.</th><th>Итог</th><th title="Ход цены в R до выбивания стопа">Потенциал, R</th><th>Факт, R</th><th title="Положительный факт / потенциал">Взято</th><th title="Потенциал минус факт">Остаток потенциала, R</th></tr>${rows}</table>
+    <div class="mute" style="margin-top:8px;font-size:12px">Сделок с потенциалом больше 0: ${pw.length} из ${wp.length} (остальные ${zero}: стоп достигнут сразу). По ним потенциал ${fmt(sp,1)}R, факт ${fmt(sr)}R, ${sp ? 'в среднем '+(sr/sp*100).toFixed(0)+'% потенциала' : ''}.</div>`;
+}
+
 function render(){
   const days = calDays().filter(t=>inSel(t, sel)).map(t=>t.date), dmy = d=>d.slice(8)+'.'+d.slice(5,7)+'.'+d.slice(0,4);
   $('#open').textContent = 'Период: ' + (days.length ? (days[0]===days[days.length-1] ? dmy(days[0]) : dmy(days[0])+' – '+dmy(days[days.length-1])) : 'не выбран');
   const list = filtered();
-  if (!list.length) { $('#cards').innerHTML = '<div class="card"><div class="l">Нет сделок за выбранный период</div></div>'; return; }
+  if (!list.length) { $('#potp').style.display='none'; $('#cards').innerHTML = '<div class="card"><div class="l">Нет сделок за выбранный период</div></div>'; return; }
   const s = stats(list), rd = ruleDays(list), viol = rd.reduce((a,d)=>a+(d.viol?1:0),0);
 
+  renderPot(list);
   $('#cards').innerHTML = [
     ['Результат', `<span class="${cls(s.sum)}">${fmt(s.sum)} ${U()}</span>`, summary()],
     ['Сделок', s.n, `${s.wins} тейк · ${s.be} БУ · ${s.loss} стоп`],
