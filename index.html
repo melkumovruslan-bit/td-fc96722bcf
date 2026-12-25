@@ -562,7 +562,7 @@ document.body.insertAdjacentHTML('beforeend', '<div id="day"><div class="dbox"><
 function openDay(date){
   const rows = curList.filter(t=>t.date===date), dm = date.slice(8)+'.'+date.slice(5,7)+'.'+date.slice(0,4);
   $('#dt').textContent = `Сделки за ${dm} (${rows.length})`;
-  $('#db').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Сессия</th><th>Тикер</th><th>Напр.</th><th>ТВХ</th><th>Итог</th><th>${U()}</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` + rows.map(tradeRow).join('') + '</table>';
+  $('#db').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Сессия</th><th>Тикер</th><th>Напр.</th><th>ТВХ</th><th>Итог</th><th>${U()}</th><th title="Потенциал в R: ход до выбивания стопа">Потенц.</th><th>Напр./ТВХ</th><th>Сделка</th></tr>` + rows.map(tradeRow).join('') + '</table>';
   $('#day').classList.add('open');
 }
 const closeDay = () => $('#day').classList.remove('open');
