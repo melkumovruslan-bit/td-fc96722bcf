@@ -394,11 +394,12 @@ let sessOff = new Set();   // снятые галочки; сделка пока
 
 // ---------- таблица сделок: фильтры по итогу, тикеру и сессии, сортировка по дате ----------
 const shotId = u => { const m = /\/d\/([\w-]+)/.exec(u||''); return m ? m[1] : ''; };
+const shotLink = t => shotId(t.link) ? `<a href="#" class="shot" data-id="${shotId(t.link)}" data-t="${t.date.slice(8)}.${t.date.slice(5,7)} ${t.time.slice(0,5)} · ${t.ticker}">Ссылка</a>` : '<span class="mute">—</span>';
 const tradeRow = t => `<tr><td>${t.date.slice(8)}.${t.date.slice(5,7)}</td><td>${t.time.split(':').slice(0,2).map((x,i)=>i?x:x.padStart(2,'0')).join(':')}</td><td>${sessLabel(t)}</td><td>${t.ticker}</td><td>${t.side}</td>
       <td>${t.tvhType||'—'}</td><td>${t.result}</td><td class="${cls(val(t))}">${fmt(val(t))}</td>
       <td>${t.pot==null ? '<span class="mute">—</span>' : t.pot}</td>
       <td class="mute">${t.dirOk[0]||'–'} / ${t.tvhOk[0]||'–'}</td>
-      <td>${shotId(t.link) ? `<a href="#" class="shot" data-id="${shotId(t.link)}" data-t="${t.date.slice(8)}.${t.date.slice(5,7)} ${t.time.slice(0,5)} · ${t.ticker}">Ссылка</a>` : '<span class="mute">—</span>'}</td></tr>`;
+      <td>${shotLink(t)}</td></tr>`;
 let curList = [], dateDir = 'asc', resSel = new Set(['take','be','stop']);
 function renderTrades(){
   let rows = curList.filter(t => resSel.has(kind(t)) && tickSel.has(tickKind(t)) && (!sessParts(t).length || sessParts(t).some(p=>!sessOff.has(p))));
@@ -588,11 +589,11 @@ function renderPot(list){
     return `<tr><td>${d}</td><td>${tm}</td><td>${t.ticker}</td><td>${t.side}</td><td>${t.result||'—'}</td>
       <td>${t.pot}</td><td class="${cls(t.rr)}">${fmt(t.rr)}</td>
       <td>${has ? taken.toFixed(0)+'%' : '<span class="mute">—</span>'}</td>
-      <td class="${has ? 'warn' : 'mute'}">${has ? fmt(t.pot-t.rr) : '—'}</td></tr>`;
+      <td class="${has ? 'warn' : 'mute'}">${has ? fmt(t.pot-t.rr) : '—'}</td><td>${shotLink(t)}</td></tr>`;
   }).join('');
   const pw = wp.filter(t=>t.pot>0), sp = pw.reduce((a,t)=>a+t.pot,0), sr = pw.reduce((a,t)=>a+t.rr,0), zero = wp.length-pw.length;
   $('#tpot').textContent = `Потенциал по сделкам (${wp.length})`;
-  $('#pot').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Тикер</th><th>Напр.</th><th>Итог</th><th title="Ход цены в R до выбивания стопа">Потенциал, R</th><th>Факт, R</th><th title="Положительный факт / потенциал">Взято</th><th title="Потенциал минус факт">Остаток потенциала, R</th></tr>${rows}</table>`;
+  $('#pot').innerHTML = `<table><tr><th>Дата</th><th>Время</th><th>Тикер</th><th>Напр.</th><th>Итог</th><th title="Ход цены в R до выбивания стопа">Потенциал, R</th><th>Факт, R</th><th title="Положительный факт / потенциал">Взято</th><th title="Потенциал минус факт">Остаток потенциала, R</th><th>Сделка</th></tr>${rows}</table>`;
   $('#potn').textContent = `Сделок с потенциалом больше 0: ${pw.length} из ${wp.length} (остальные ${zero}: стоп достигнут сразу). По ним потенциал ${fmt(sp,1)}R, факт ${fmt(sr)}R, ${sp ? 'в среднем '+(sr/sp*100).toFixed(0)+'% потенциала' : ''}.`;
 }
 
