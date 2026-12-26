@@ -573,7 +573,7 @@ $('#rules').addEventListener('click', e => { const a = e.target.closest('a.dayLi
 $('#zoom').addEventListener('click', e => { if (e.target.id==='zoom') closeZoom(); });
 document.addEventListener('keydown', e => { if (e.key!=='Escape') return; if ($('#shot').classList.contains('open')) closeShot(); else if ($('#day').classList.contains('open')) closeDay(); else if ($('#zoom').classList.contains('open')) closeZoom(); });
 const gridC = '#252d38', tick = '#8794a6';
-const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:tick } } },
+const base = { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:tick, useBorderRadius:true, borderRadius:4 } } },
   scales:{ x:{ ticks:{color:tick, maxRotation:0, autoSkip:true, maxTicksLimit:16}, grid:{color:gridC} }, y:{ ticks:{color:tick}, grid:{color:gridC} } } };
 
 
@@ -663,7 +663,7 @@ function render(){
   mk('c3', { type:'line', data:{ labels:list.map(t=>t.date.slice(8)+'.'+t.date.slice(5,7)), datasets:[
       { label:'Сделки в $', data:pts, borderColor:'#5b9cf5', pointRadius:list.length>60?0:3, tension:.15 },
       { label:'Просадка', data:ddp, borderColor:'#e5594f', backgroundColor:'#e5594f33', fill:true, pointRadius:0, tension:.15 } ] },
-    options:{ ...base, plugins:{ legend:{ labels:{ color:tick, generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>({...l, fillStyle:l.strokeStyle})) } } }, scales:{ x:{ ticks:{ color:tick, maxTicksLimit:14, autoSkip:true, maxRotation:0 }, grid:{color:gridC} }, y:base.scales.y } } });
+    options:{ ...base, plugins:{ legend:{ labels:{ color:tick, useBorderRadius:true, borderRadius:4, generateLabels:ch=>Chart.defaults.plugins.legend.labels.generateLabels(ch).map(l=>({...l, fillStyle:l.strokeStyle})) } } }, scales:{ x:{ ticks:{ color:tick, maxTicksLimit:14, autoSkip:true, maxRotation:0 }, grid:{color:gridC} }, y:base.scales.y } } });
 
   $('#rules').innerHTML = `<table><tr><th>Дата</th><th>Сделок</th><th>Тейков</th><th>Стопов</th><th>Итог</th><th>Статус</th></tr>` +
     rd.map(d=>`<tr><td><a href="#" class="dayLink" data-d="${d.date}" title="Показать сделки этого дня">${d.date.slice(8)}.${d.date.slice(5,7)}</a></td><td>${d.n}</td><td>${d.takes}</td><td>${d.stops}</td>

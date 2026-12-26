@@ -86,7 +86,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
   document.addEventListener('DOMContentLoaded', () => {
     const h = document.querySelector('h1'); if (!h) return;
     const m = document.createElement('small'); m.style.cssText = 'font-weight:400;color:#8794a6;margin-left:8px;font-size:11px';
-    m.textContent = 'v25.12 18:56 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
+    m.textContent = 'v26.12 23:40 · ' + (sa ? 'приложение' : 'Safari'); h.appendChild(m);
   });
 })();
 
